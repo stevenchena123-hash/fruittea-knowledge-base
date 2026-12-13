@@ -1,30 +1,47 @@
-"""Overlay a title card on a post image and save as 1104x1472 JPG.
-Usage: python3 add_text.py IN OUT "Title" "Subtitle" [--pos top|bottom] [--footer "text"]
+"""Overlay title/subtitle on a post image and save as 1104x1472 JPG.
+
+Usage:
+  python3 add_text.py IN OUT "Title" "Subtitle" [--style NAME] [--pos top|bottom] [--footer "text"]
+
+Styles (rotate per post; see .state/design-log.txt — never reuse the previous post's style):
+  cream-card     frosted cream rounded card, brown serif title (Crimson), centered
+  dark-fade      dark gradient at bottom, white bold sans title (Montserrat, uppercase), left-aligned
+  color-label    solid colored label top-left (sage/terracotta/plum...), white Gelasio italic title
+  minimal-shadow no box, large white serif text with soft shadow, centered
+  ribbon         full-width solid color band, cream italic serif title (Crimson Italic), centered
+Options: --accent "#RRGGBB" overrides the style's accent/box color. --pos moves card-type styles.
 """
 import argparse, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-FONT_DIRS = "/usr/share/fonts/truetype/google-fonts/ofl"
-def font(cands, size):
-    for c in cands:
-        p = os.path.join(FONT_DIRS, c)
-        if os.path.exists(p):
-            f = ImageFont.truetype(p, size)
-            return f
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", size)
+FD = "/usr/share/fonts/truetype/google-fonts/ofl"
+FALLBACK = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
-def wrap(draw, text, f, maxw):
-    words, lines, cur = text.split(), [], ""
-    for w in words:
+def font(rel, size, wght=None):
+    p = os.path.join(FD, rel)
+    if not os.path.exists(p):
+        return ImageFont.truetype(FALLBACK, size)
+    f = ImageFont.truetype(p, size)
+    if wght:
+        try: f.set_variation_by_axes([wght] if "opsz" not in rel else [14, wght])
+        except Exception: pass
+    return f
+
+def wrap(d, text, f, maxw):
+    lines, cur = [], ""
+    for w in text.split():
         t = (cur + " " + w).strip()
-        if draw.textlength(t, font=f) <= maxw: cur = t
+        if d.textlength(t, font=f) <= maxw: cur = t
         else: lines.append(cur); cur = w
     if cur: lines.append(cur)
     return lines
 
+def hexrgb(h): h = h.lstrip("#"); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+
 ap = argparse.ArgumentParser()
 ap.add_argument("inp"); ap.add_argument("out"); ap.add_argument("title"); ap.add_argument("sub")
-ap.add_argument("--pos", default="top"); ap.add_argument("--footer", default="")
+ap.add_argument("--style", default="cream-card"); ap.add_argument("--pos", default=None)
+ap.add_argument("--footer", default=""); ap.add_argument("--accent", default=None)
 a = ap.parse_args()
 
 W, H = 1104, 1472
@@ -32,34 +49,92 @@ im = Image.open(a.inp).convert("RGB")
 s = max(W / im.width, H / im.height)
 im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
 l, t = (im.width - W) // 2, (im.height - H) // 2
-im = im.crop((l, t, l + W, t + H))
-
+im = im.crop((l, t, l + W, t + H)).convert("RGBA")
 d0 = ImageDraw.Draw(im)
-ft = font(["crimsontext/CrimsonText-Bold.ttf", "gelasio/Gelasio[wght].ttf"], 78)
-fs = font(["dmsans/DMSans[opsz,wght].ttf", "opensans/OpenSans[wdth,wght].ttf"], 38)
-ff = font(["dmsans/DMSans[opsz,wght].ttf"], 28)
-pad, maxw = 56, W - 2 * 56 - 2 * 48
-tl = wrap(d0, a.title, ft, maxw); sl = wrap(d0, a.sub, fs, maxw)
-th = len(tl) * 98 + 40 + len(sl) * 50 + (44 if a.footer else 0)
-ch = th + 2 * 44
-y0 = 64 if a.pos == "top" else H - 64 - ch
 
-# frosted card
-box = (pad, y0, W - pad, y0 + ch)
-region = im.crop(box).filter(ImageFilter.GaussianBlur(18))
-im.paste(region, box[:2])
-ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
-od.rounded_rectangle(box, 36, fill=(255, 250, 242, 200))
-im = Image.alpha_composite(im.convert("RGBA"), ov).convert("RGB")
-mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).rounded_rectangle(box, 36, fill=255)
-d = ImageDraw.Draw(im)
-y = y0 + 40
-for ln in tl:
-    d.text((W / 2, y), ln, font=ft, fill=(92, 52, 24), anchor="ma"); y += 98
-d.line((W / 2 - 60, y + 12, W / 2 + 60, y + 12), fill=(214, 128, 40), width=4); y += 40
-for ln in sl:
-    d.text((W / 2, y), ln, font=fs, fill=(70, 60, 50), anchor="ma"); y += 50
-if a.footer:
-    d.text((W / 2, y + 6), a.footer, font=ff, fill=(150, 100, 60), anchor="ma")
-im.save(a.out, "JPEG", quality=86, progressive=True)
+def draw_block(d, x, y, lines, f, fill, lh, anchor, shadow=None):
+    for ln in lines:
+        if shadow:
+            sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).text((x, y + 3), ln, font=f, fill=shadow, anchor=anchor)
+            im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6)))
+            d = ImageDraw.Draw(im)
+        d.text((x, y), ln, font=f, fill=fill, anchor=anchor); y += lh
+    return y
+
+st = a.style
+if st == "cream-card":
+    ft, fs, ff = font("crimsontext/CrimsonText-Bold.ttf", 78), font("dmsans/DMSans[opsz,wght].ttf", 38), font("dmsans/DMSans[opsz,wght].ttf", 28)
+    pad, maxw = 56, W - 2 * 56 - 96
+    tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
+    ch = len(tl) * 98 + 40 + len(sl) * 50 + (44 if a.footer else 0) + 88
+    y0 = 64 if (a.pos or "top") == "top" else H - 64 - ch
+    box = (pad, y0, W - pad, y0 + ch)
+    im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(18)), box[:2])
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle(box, 36, fill=(255, 250, 242, 200))
+    im.alpha_composite(ov); d = ImageDraw.Draw(im)
+    acc = hexrgb(a.accent) if a.accent else (214, 128, 40)
+    y = draw_block(d, W / 2, y0 + 40, tl, ft, (92, 52, 24), 98, "ma")
+    d.line((W / 2 - 60, y + 12, W / 2 + 60, y + 12), fill=acc, width=4); y += 40
+    y = draw_block(d, W / 2, y, sl, fs, (70, 60, 50), 50, "ma")
+    if a.footer: d.text((W / 2, y + 6), a.footer, font=ff, fill=(150, 100, 60), anchor="ma")
+
+elif st == "dark-fade":
+    ft, fs, ff = font("montserrat/Montserrat[wght].ttf", 70, 800), font("dmsans/DMSans[opsz,wght].ttf", 40), font("dmsans/DMSans[opsz,wght].ttf", 30)
+    maxw = W - 160
+    tl, sl = wrap(d0, a.title.upper(), ft, maxw), wrap(d0, a.sub, fs, maxw)
+    grad = Image.new("L", (1, 256)); [grad.putpixel((0, i), int(i * 0.85)) for i in range(256)]
+    gh = 620; g = grad.resize((W, gh)); ov = Image.new("RGBA", (W, gh), (20, 14, 10, 0)); ov.putalpha(g)
+    im.alpha_composite(ov, (0, H - gh)); d = ImageDraw.Draw(im)
+    acc = hexrgb(a.accent) if a.accent else (255, 184, 92)
+    total = len(tl) * 80 + 34 + len(sl) * 52 + (48 if a.footer else 0)
+    y = H - 90 - total
+    d.rectangle((80, y - 28, 150, y - 22), fill=acc)
+    y = draw_block(d, 80, y, tl, ft, (255, 255, 255), 80, "la"); y += 34
+    y = draw_block(d, 80, y, sl, fs, (245, 236, 224), 52, "la")
+    if a.footer: d.text((80, y + 10), a.footer, font=ff, fill=acc, anchor="la")
+
+elif st == "color-label":
+    ft, fs, ff = font("gelasio/Gelasio-Italic[wght].ttf", 66, 700), font("dmsans/DMSans[opsz,wght].ttf", 34), font("dmsans/DMSans[opsz,wght].ttf", 28)
+    bg = hexrgb(a.accent) if a.accent else (122, 140, 104)  # sage
+    maxw = 640
+    tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
+    bw = max([d0.textlength(x, font=ft) for x in tl] + [d0.textlength(x, font=fs) for x in sl] + ([d0.textlength(a.footer, font=ff)] if a.footer else [])) + 96
+    bh = len(tl) * 82 + 20 + len(sl) * 46 + (42 if a.footer else 0) + 76
+    y0 = 72 if (a.pos or "top") == "top" else H - 72 - bh
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((0, y0, bw, y0 + bh), 28, fill=bg + (235,))
+    im.alpha_composite(ov); d = ImageDraw.Draw(im)
+    y = draw_block(d, 56, y0 + 34, tl, ft, (255, 255, 255), 82, "la"); y += 20
+    y = draw_block(d, 56, y, sl, fs, (250, 246, 238), 46, "la")
+    if a.footer: d.text((56, y + 6), a.footer, font=ff, fill=(255, 236, 200), anchor="la")
+
+elif st == "minimal-shadow":
+    ft, fs, ff = font("crimsontext/CrimsonText-SemiBold.ttf", 96), font("dmsans/DMSans[opsz,wght].ttf", 40), font("dmsans/DMSans[opsz,wght].ttf", 30)
+    tl, sl = wrap(d0, a.title, ft, W - 140), wrap(d0, a.sub, fs, W - 180)
+    total = len(tl) * 104 + 26 + len(sl) * 52
+    y = 90 if (a.pos or "top") == "top" else H - 110 - total
+    sh_h = total + 260; g = Image.new("L", (1, 256)); [g.putpixel((0, i), int((255 - i) * 0.55)) for i in range(256)]
+    g = g.resize((W, sh_h)); 
+    if (a.pos or "top") != "top": g = g.transpose(Image.FLIP_TOP_BOTTOM)
+    scrim = Image.new("RGBA", (W, sh_h), (30, 20, 12, 0)); scrim.putalpha(g)
+    im.alpha_composite(scrim, (0, 0 if (a.pos or "top") == "top" else H - sh_h))
+    d = ImageDraw.Draw(im)
+    y = draw_block(d, W / 2, y, tl, ft, (255, 255, 255), 104, "ma", shadow=(0, 0, 0, 170)); y += 26
+    y = draw_block(ImageDraw.Draw(im), W / 2, y, sl, fs, (255, 255, 255), 52, "ma", shadow=(0, 0, 0, 170))
+    if a.footer: draw_block(ImageDraw.Draw(im), W / 2, y + 8, [a.footer], ff, (255, 240, 220), 40, "ma", shadow=(0, 0, 0, 170))
+
+elif st == "ribbon":
+    ft, fs, ff = font("crimsontext/CrimsonText-BoldItalic.ttf", 74), font("dmsans/DMSans[opsz,wght].ttf", 36), font("dmsans/DMSans[opsz,wght].ttf", 28)
+    bg = hexrgb(a.accent) if a.accent else (176, 92, 58)  # terracotta
+    tl, sl = wrap(d0, a.title, ft, W - 160), wrap(d0, a.sub, fs, W - 160)
+    bh = len(tl) * 84 + 14 + len(sl) * 48 + (40 if a.footer else 0) + 80
+    y0 = H - bh if (a.pos or "bottom") == "bottom" else 0
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rectangle((0, y0, W, y0 + bh), fill=bg + (240,))
+    im.alpha_composite(ov); d = ImageDraw.Draw(im)
+    y = draw_block(d, W / 2, y0 + 38, tl, ft, (255, 246, 232), 84, "ma"); y += 14
+    y = draw_block(d, W / 2, y, sl, fs, (255, 236, 214), 48, "ma")
+    if a.footer: d.text((W / 2, y + 4), a.footer, font=ff, fill=(255, 220, 180), anchor="ma")
+else:
+    raise SystemExit(f"unknown style {st}")
+
+im.convert("RGB").save(a.out, "JPEG", quality=86, progressive=True)
 print(a.out, os.path.getsize(a.out))
