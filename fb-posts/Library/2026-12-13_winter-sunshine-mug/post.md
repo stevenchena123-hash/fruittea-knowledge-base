@@ -4,7 +4,7 @@ platform: Facebook
 topic: 水果花草茶飲用小秘訣｜Winter Sunshine Mug
 product: XinBaoShun Pineapple Orange（鳳梨橘子果乾）— 依 assets/featured 商品圖，發布前確認品項
 library_refs: [Library/2026-12-12-herbal-wellness.md #1 薑＋檸檬, #2 蘋果柳橙熱泡]
-status: Inbox（待審核）
+status: Library（已審核 2026-12-13）
 ---
 
 ## FB 貼文文案

@@ -4,7 +4,7 @@ platform: Instagram（4 張輪播）
 topic: 水果花草茶飲用小秘訣｜Winter Sunshine Mug
 product: XinBaoShun Pineapple Orange（鳳梨橘子果乾）— 依 assets/featured 商品圖，發布前確認品項
 library_refs: [Library/2026-12-12-herbal-wellness.md #1 薑＋檸檬, #2 蘋果柳橙熱泡]
-status: Inbox（待審核）
+status: Library（已審核 2026-12-13）
 ---
 
 ## IG 貼文文案
@@ -38,7 +38,7 @@ Shop link in bio → @yayagoodthings
 
 ## AI 生圖 Prompt
 
-與 FB 版相同（seed 131201／131202／131203，見 `fb-posts/Inbox/2026-12-13_winter-sunshine-mug/post.md`）；圖 4 為實拍 `assets/featured/scene.jpg`。
+與 FB 版相同（seed 131201／131202／131203，見 `fb-posts/Library/2026-12-13_winter-sunshine-mug/post.md`）；圖 4 為實拍 `assets/featured/scene.jpg`。
 
 ## 發布前檢查
 
