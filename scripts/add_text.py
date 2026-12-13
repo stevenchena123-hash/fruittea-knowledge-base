@@ -1,4 +1,5 @@
-"""Overlay title/subtitle on a post image and save as 1104x1472 JPG.
+"""Overlay title/subtitle on a post image and save as 1080x1350 (4:5) JPG, sRGB.
+Text stays inside an 8% safe margin on every side (docs/post-spec.md).
 
 Usage:
   python3 add_text.py IN OUT "Title" "Subtitle" [--style NAME] [--pos top|bottom] [--footer "text"]
@@ -44,7 +45,8 @@ ap.add_argument("--style", default="cream-card"); ap.add_argument("--pos", defau
 ap.add_argument("--footer", default=""); ap.add_argument("--accent", default=None)
 a = ap.parse_args()
 
-W, H = 1104, 1472
+W, H = 1080, 1350
+MX, MY = round(W * 0.08), round(H * 0.08)  # 86, 108 safe margins
 im = Image.open(a.inp).convert("RGB")
 s = max(W / im.width, H / im.height)
 im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
@@ -64,10 +66,10 @@ def draw_block(d, x, y, lines, f, fill, lh, anchor, shadow=None):
 st = a.style
 if st == "cream-card":
     ft, fs, ff = font("crimsontext/CrimsonText-Bold.ttf", 78), font("dmsans/DMSans[opsz,wght].ttf", 38), font("dmsans/DMSans[opsz,wght].ttf", 28)
-    pad, maxw = 56, W - 2 * 56 - 96
+    pad = MX - 20; maxw = W - 2 * pad - 96
     tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
     ch = len(tl) * 98 + 40 + len(sl) * 50 + (44 if a.footer else 0) + 88
-    y0 = 64 if (a.pos or "top") == "top" else H - 64 - ch
+    y0 = MY - 20 if (a.pos or "top") == "top" else H - MY + 20 - ch
     box = (pad, y0, W - pad, y0 + ch)
     im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(18)), box[:2])
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle(box, 36, fill=(255, 250, 242, 200))
@@ -80,38 +82,39 @@ if st == "cream-card":
 
 elif st == "dark-fade":
     ft, fs, ff = font("montserrat/Montserrat[wght].ttf", 70, 800), font("dmsans/DMSans[opsz,wght].ttf", 40), font("dmsans/DMSans[opsz,wght].ttf", 30)
-    maxw = W - 160
+    maxw = W - 2 * MX
     tl, sl = wrap(d0, a.title.upper(), ft, maxw), wrap(d0, a.sub, fs, maxw)
     grad = Image.new("L", (1, 256)); [grad.putpixel((0, i), int(i * 0.85)) for i in range(256)]
     gh = 620; g = grad.resize((W, gh)); ov = Image.new("RGBA", (W, gh), (20, 14, 10, 0)); ov.putalpha(g)
     im.alpha_composite(ov, (0, H - gh)); d = ImageDraw.Draw(im)
     acc = hexrgb(a.accent) if a.accent else (255, 184, 92)
     total = len(tl) * 80 + 34 + len(sl) * 52 + (48 if a.footer else 0)
-    y = H - 90 - total
-    d.rectangle((80, y - 28, 150, y - 22), fill=acc)
-    y = draw_block(d, 80, y, tl, ft, (255, 255, 255), 80, "la"); y += 34
-    y = draw_block(d, 80, y, sl, fs, (245, 236, 224), 52, "la")
-    if a.footer: d.text((80, y + 10), a.footer, font=ff, fill=acc, anchor="la")
+    y = H - MY - total
+    d.rectangle((MX, y - 28, MX + 70, y - 22), fill=acc)
+    y = draw_block(d, MX, y, tl, ft, (255, 255, 255), 80, "la"); y += 34
+    y = draw_block(d, MX, y, sl, fs, (245, 236, 224), 52, "la")
+    if a.footer: d.text((MX, y + 10), a.footer, font=ff, fill=acc, anchor="la")
 
 elif st == "color-label":
     ft, fs, ff = font("gelasio/Gelasio-Italic[wght].ttf", 66, 700), font("dmsans/DMSans[opsz,wght].ttf", 34), font("dmsans/DMSans[opsz,wght].ttf", 28)
     bg = hexrgb(a.accent) if a.accent else (122, 140, 104)  # sage
-    maxw = 640
+    maxw = 620
     tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
     bw = max([d0.textlength(x, font=ft) for x in tl] + [d0.textlength(x, font=fs) for x in sl] + ([d0.textlength(a.footer, font=ff)] if a.footer else [])) + 96
     bh = len(tl) * 82 + 20 + len(sl) * 46 + (42 if a.footer else 0) + 76
-    y0 = 72 if (a.pos or "top") == "top" else H - 72 - bh
-    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((0, y0, bw, y0 + bh), 28, fill=bg + (235,))
+    y0 = MY - 30 if (a.pos or "top") == "top" else H - MY + 30 - bh
+    x0 = MX - 30
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((x0, y0, x0 + bw, y0 + bh), 28, fill=bg + (235,))
     im.alpha_composite(ov); d = ImageDraw.Draw(im)
-    y = draw_block(d, 56, y0 + 34, tl, ft, (255, 255, 255), 82, "la"); y += 20
-    y = draw_block(d, 56, y, sl, fs, (250, 246, 238), 46, "la")
-    if a.footer: d.text((56, y + 6), a.footer, font=ff, fill=(255, 236, 200), anchor="la")
+    y = draw_block(d, x0 + 48, y0 + 34, tl, ft, (255, 255, 255), 82, "la"); y += 20
+    y = draw_block(d, x0 + 48, y, sl, fs, (250, 246, 238), 46, "la")
+    if a.footer: d.text((x0 + 48, y + 6), a.footer, font=ff, fill=(255, 236, 200), anchor="la")
 
 elif st == "minimal-shadow":
     ft, fs, ff = font("crimsontext/CrimsonText-SemiBold.ttf", 96), font("dmsans/DMSans[opsz,wght].ttf", 40), font("dmsans/DMSans[opsz,wght].ttf", 30)
-    tl, sl = wrap(d0, a.title, ft, W - 140), wrap(d0, a.sub, fs, W - 180)
+    tl, sl = wrap(d0, a.title, ft, W - 2 * MX), wrap(d0, a.sub, fs, W - 2 * MX)
     total = len(tl) * 104 + 26 + len(sl) * 52
-    y = 90 if (a.pos or "top") == "top" else H - 110 - total
+    y = MY if (a.pos or "top") == "top" else H - MY - total
     sh_h = total + 260; g = Image.new("L", (1, 256)); [g.putpixel((0, i), int((255 - i) * 0.55)) for i in range(256)]
     g = g.resize((W, sh_h)); 
     if (a.pos or "top") != "top": g = g.transpose(Image.FLIP_TOP_BOTTOM)
@@ -125,16 +128,16 @@ elif st == "minimal-shadow":
 elif st == "ribbon":
     ft, fs, ff = font("crimsontext/CrimsonText-BoldItalic.ttf", 74), font("dmsans/DMSans[opsz,wght].ttf", 36), font("dmsans/DMSans[opsz,wght].ttf", 28)
     bg = hexrgb(a.accent) if a.accent else (176, 92, 58)  # terracotta
-    tl, sl = wrap(d0, a.title, ft, W - 160), wrap(d0, a.sub, fs, W - 160)
-    bh = len(tl) * 84 + 14 + len(sl) * 48 + (40 if a.footer else 0) + 80
+    tl, sl = wrap(d0, a.title, ft, W - 2 * MX), wrap(d0, a.sub, fs, W - 2 * MX)
+    bh = len(tl) * 84 + 14 + len(sl) * 48 + (40 if a.footer else 0) + 38 + MY
     y0 = H - bh if (a.pos or "bottom") == "bottom" else 0
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rectangle((0, y0, W, y0 + bh), fill=bg + (240,))
     im.alpha_composite(ov); d = ImageDraw.Draw(im)
-    y = draw_block(d, W / 2, y0 + 38, tl, ft, (255, 246, 232), 84, "ma"); y += 14
+    y = draw_block(d, W / 2, y0 + (38 if (a.pos or "bottom") == "bottom" else MY), tl, ft, (255, 246, 232), 84, "ma"); y += 14
     y = draw_block(d, W / 2, y, sl, fs, (255, 236, 214), 48, "ma")
     if a.footer: d.text((W / 2, y + 4), a.footer, font=ff, fill=(255, 220, 180), anchor="ma")
 else:
     raise SystemExit(f"unknown style {st}")
 
-im.convert("RGB").save(a.out, "JPEG", quality=86, progressive=True)
+im.convert("RGB").save(a.out, "JPEG", quality=92, progressive=True)
 print(a.out, os.path.getsize(a.out))
