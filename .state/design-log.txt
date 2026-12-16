@@ -1,3 +1,4 @@
 # 每篇貼文的設計紀錄（下一篇不可與最近一篇重複 style、主色、文字位置；也避免重複圖 1–3 的構圖）
 # folder	style	accent	text_pos	composition(img1/img2/img3)	palette
 2026-12-13_winter-sunshine-mug	cream-card	#D68028	top	overhead flat lay / side pour close-up / hands at snowy window	cream linen, warm gold
+2026-12-16_gift-wrapping-mug	ribbon	#5C6331	bottom	eye-level mug at dusk window / high 3/4 angle hand adding rosemary / hands tying gift ribbon by tree	dark walnut, deep olive, cranberry red

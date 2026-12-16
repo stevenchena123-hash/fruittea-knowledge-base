@@ -11,6 +11,8 @@ Styles (rotate per post; see .state/design-log.txt — never reuse the previous 
   minimal-shadow no box, large white serif text with soft shadow, centered
   ribbon         full-width solid color band, cream italic serif title (Crimson Italic), centered
 Options: --accent "#RRGGBB" overrides the style's accent/box color. --pos moves card-type styles.
+--title-size N sets the ribbon title size (e.g. 96 for covers). --raise PX shifts the photo up so a
+bottom band does not hide the subject (the gap below is filled with a mirrored edge; use with ribbon bottom).
 """
 import argparse, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -43,6 +45,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("inp"); ap.add_argument("out"); ap.add_argument("title"); ap.add_argument("sub")
 ap.add_argument("--style", default="cream-card"); ap.add_argument("--pos", default=None)
 ap.add_argument("--footer", default=""); ap.add_argument("--accent", default=None)
+ap.add_argument("--title-size", type=int, default=74); ap.add_argument("--raise", dest="lift", type=int, default=0)
 a = ap.parse_args()
 
 W, H = 1080, 1350
@@ -51,7 +54,13 @@ im = Image.open(a.inp).convert("RGB")
 s = max(W / im.width, H / im.height)
 im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
 l, t = (im.width - W) // 2, (im.height - H) // 2
-im = im.crop((l, t, l + W, t + H)).convert("RGBA")
+if a.lift:
+    src, top = im.crop((l, 0, l + W, im.height)), t + a.lift
+    im = Image.new("RGB", (W, H)); part = src.crop((0, top, W, min(src.height, top + H))); im.paste(part, (0, 0))
+    if part.height < H: im.paste(part.transpose(Image.FLIP_TOP_BOTTOM).crop((0, 0, W, H - part.height)), (0, part.height))
+    im = im.convert("RGBA")
+else:
+    im = im.crop((l, t, l + W, t + H)).convert("RGBA")
 d0 = ImageDraw.Draw(im)
 
 def draw_block(d, x, y, lines, f, fill, lh, anchor, shadow=None):
@@ -126,18 +135,19 @@ elif st == "minimal-shadow":
     if a.footer: draw_block(ImageDraw.Draw(im), W / 2, y + 8, [a.footer], ff, (255, 240, 220), 40, "ma", shadow=(0, 0, 0, 170))
 
 elif st == "ribbon":
-    ft, fs, ff = font("crimsontext/CrimsonText-BoldItalic.ttf", 74), font("dmsans/DMSans[opsz,wght].ttf", 36), font("dmsans/DMSans[opsz,wght].ttf", 28)
+    ft = font("crimsontext/CrimsonText-BoldItalic.ttf", a.title_size); tlh = round(a.title_size * 84 / 74)
+    fs, ff = font("dmsans/DMSans[opsz,wght].ttf", 36), font("dmsans/DMSans[opsz,wght].ttf", 28)
     bg = hexrgb(a.accent) if a.accent else (176, 92, 58)  # terracotta
     tl, sl = wrap(d0, a.title, ft, W - 2 * MX), wrap(d0, a.sub, fs, W - 2 * MX)
-    bh = len(tl) * 84 + 14 + len(sl) * 48 + (40 if a.footer else 0) + 38 + MY
+    bh = len(tl) * tlh + 14 + len(sl) * 48 + (40 if a.footer else 0) + 38 + MY
     y0 = H - bh if (a.pos or "bottom") == "bottom" else 0
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rectangle((0, y0, W, y0 + bh), fill=bg + (240,))
     im.alpha_composite(ov); d = ImageDraw.Draw(im)
-    y = draw_block(d, W / 2, y0 + (38 if (a.pos or "bottom") == "bottom" else MY), tl, ft, (255, 246, 232), 84, "ma"); y += 14
+    y = draw_block(d, W / 2, y0 + (38 if (a.pos or "bottom") == "bottom" else MY), tl, ft, (255, 246, 232), tlh, "ma"); y += 14
     y = draw_block(d, W / 2, y, sl, fs, (255, 236, 214), 48, "ma")
     if a.footer: d.text((W / 2, y + 4), a.footer, font=ff, fill=(255, 220, 180), anchor="ma")
 else:
     raise SystemExit(f"unknown style {st}")
 
-im.convert("RGB").save(a.out, "JPEG", quality=92, progressive=True)
+im.convert("RGB").save(a.out, "JPEG", quality=96, progressive=True)
 print(a.out, os.path.getsize(a.out))
