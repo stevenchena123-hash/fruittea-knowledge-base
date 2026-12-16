@@ -11,7 +11,7 @@ Styles (rotate per post; see .state/design-log.txt — never reuse the previous 
   minimal-shadow no box, large white serif text with soft shadow, centered
   ribbon         full-width solid color band, cream italic serif title (Crimson Italic), centered
 Options: --accent "#RRGGBB" overrides the style's accent/box color. --pos moves card-type styles.
---title-size N sets the ribbon title size (e.g. 96 for covers). --raise PX shifts the photo up so a
+--title-size N sets the ribbon / color-label title size (e.g. 80-96 for covers). --raise PX shifts the photo up so a
 bottom band does not hide the subject (the gap below is filled with a mirrored edge; use with ribbon bottom).
 """
 import argparse, os
@@ -45,7 +45,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("inp"); ap.add_argument("out"); ap.add_argument("title"); ap.add_argument("sub")
 ap.add_argument("--style", default="cream-card"); ap.add_argument("--pos", default=None)
 ap.add_argument("--footer", default=""); ap.add_argument("--accent", default=None)
-ap.add_argument("--title-size", type=int, default=74); ap.add_argument("--raise", dest="lift", type=int, default=0)
+ap.add_argument("--title-size", type=int, default=None); ap.add_argument("--raise", dest="lift", type=int, default=0)
 a = ap.parse_args()
 
 W, H = 1080, 1350
@@ -105,17 +105,18 @@ elif st == "dark-fade":
     if a.footer: d.text((MX, y + 10), a.footer, font=ff, fill=acc, anchor="la")
 
 elif st == "color-label":
-    ft, fs, ff = font("gelasio/Gelasio-Italic[wght].ttf", 66, 700), font("dmsans/DMSans[opsz,wght].ttf", 34), font("dmsans/DMSans[opsz,wght].ttf", 28)
+    ts = a.title_size or 66; tlh = round(ts * 82 / 66)
+    ft, fs, ff = font("gelasio/Gelasio-Italic[wght].ttf", ts, 700), font("dmsans/DMSans[opsz,wght].ttf", 34), font("dmsans/DMSans[opsz,wght].ttf", 28)
     bg = hexrgb(a.accent) if a.accent else (122, 140, 104)  # sage
-    maxw = 620
+    maxw = 620 if ts <= 66 else 830
     tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
     bw = max([d0.textlength(x, font=ft) for x in tl] + [d0.textlength(x, font=fs) for x in sl] + ([d0.textlength(a.footer, font=ff)] if a.footer else [])) + 96
-    bh = len(tl) * 82 + 20 + len(sl) * 46 + (42 if a.footer else 0) + 76
+    bh = len(tl) * tlh + 20 + len(sl) * 46 + (42 if a.footer else 0) + 76
     y0 = MY - 30 if (a.pos or "top") == "top" else H - MY + 30 - bh
     x0 = MX - 30
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((x0, y0, x0 + bw, y0 + bh), 28, fill=bg + (235,))
     im.alpha_composite(ov); d = ImageDraw.Draw(im)
-    y = draw_block(d, x0 + 48, y0 + 34, tl, ft, (255, 255, 255), 82, "la"); y += 20
+    y = draw_block(d, x0 + 48, y0 + 34, tl, ft, (255, 255, 255), tlh, "la"); y += 20
     y = draw_block(d, x0 + 48, y, sl, fs, (250, 246, 238), 46, "la")
     if a.footer: d.text((x0 + 48, y + 6), a.footer, font=ff, fill=(255, 236, 200), anchor="la")
 
@@ -135,7 +136,8 @@ elif st == "minimal-shadow":
     if a.footer: draw_block(ImageDraw.Draw(im), W / 2, y + 8, [a.footer], ff, (255, 240, 220), 40, "ma", shadow=(0, 0, 0, 170))
 
 elif st == "ribbon":
-    ft = font("crimsontext/CrimsonText-BoldItalic.ttf", a.title_size); tlh = round(a.title_size * 84 / 74)
+    ts = a.title_size or 74; tlh = round(ts * 84 / 74)
+    ft = font("crimsontext/CrimsonText-BoldItalic.ttf", ts)
     fs, ff = font("dmsans/DMSans[opsz,wght].ttf", 36), font("dmsans/DMSans[opsz,wght].ttf", 28)
     bg = hexrgb(a.accent) if a.accent else (176, 92, 58)  # terracotta
     tl, sl = wrap(d0, a.title, ft, W - 2 * MX), wrap(d0, a.sub, fs, W - 2 * MX)
