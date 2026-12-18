@@ -2,3 +2,4 @@
 Library/2026-12-12-herbal-wellness.md	2026-12-13_winter-sunshine-mug
 Library/2026-12-15-herbal-wellness.md	2026-12-16_gift-wrapping-mug
 # 備註：2026-12-16 的 Library 檔只用了第 3 則（加開篇 2026-12-16_citrus-mint-cubes，使用者指定）；第 1、2 則尚未使用，排程仍可讀取該檔，但不要重複第 3 則
+Library/2026-12-17-herbal-wellness.md	2026-12-18_lime-twist-morning
