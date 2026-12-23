@@ -8,7 +8,7 @@ Styles (rotate per post; see .state/design-log.txt — never reuse the previous 
   cream-card     frosted cream rounded card, brown serif title (Crimson), centered
   dark-fade      dark gradient at bottom, white bold sans title (Montserrat, uppercase), left-aligned
   color-label    solid colored label top-left (sage/terracotta/plum...), white Gelasio italic title
-  minimal-shadow no box, large white serif text with soft shadow, centered
+  minimal-shadow no box, large white serif text with soft shadow, centered (--accent tints the scrim + adds a short rule)
   ribbon         full-width solid color band, cream italic serif title (Crimson Italic), centered
 Options: --accent "#RRGGBB" overrides the style's accent/box color. --pos moves card-type styles.
 --title-size N sets the ribbon / color-label title size (e.g. 80-96 for covers). --raise PX shifts the photo up so a
@@ -123,15 +123,20 @@ elif st == "color-label":
 elif st == "minimal-shadow":
     ft, fs, ff = font("crimsontext/CrimsonText-SemiBold.ttf", 96), font("dmsans/DMSans[opsz,wght].ttf", 40), font("dmsans/DMSans[opsz,wght].ttf", 30)
     tl, sl = wrap(d0, a.title, ft, W - 2 * MX), wrap(d0, a.sub, fs, W - 2 * MX)
-    total = len(tl) * 104 + 26 + len(sl) * 52
+    bar = 30 if a.accent else 0  # optional accent rule between title and subtitle
+    total = len(tl) * 104 + 26 + bar + len(sl) * 52 + (48 if a.footer else 0)
     y = MY if (a.pos or "top") == "top" else H - MY - total
     sh_h = total + 260; g = Image.new("L", (1, 256)); [g.putpixel((0, i), int((255 - i) * 0.55)) for i in range(256)]
     g = g.resize((W, sh_h)); 
     if (a.pos or "top") != "top": g = g.transpose(Image.FLIP_TOP_BOTTOM)
-    scrim = Image.new("RGBA", (W, sh_h), (30, 20, 12, 0)); scrim.putalpha(g)
+    tint = tuple(int(c * 0.45) for c in hexrgb(a.accent)) if a.accent else (30, 20, 12)
+    scrim = Image.new("RGBA", (W, sh_h), tint + (0,)); scrim.putalpha(g)
     im.alpha_composite(scrim, (0, 0 if (a.pos or "top") == "top" else H - sh_h))
     d = ImageDraw.Draw(im)
     y = draw_block(d, W / 2, y, tl, ft, (255, 255, 255), 104, "ma", shadow=(0, 0, 0, 170)); y += 26
+    if bar:
+        acc = hexrgb(a.accent); lt = tuple(min(255, int(c + (255 - c) * 0.45)) for c in acc)
+        ImageDraw.Draw(im).rounded_rectangle((W / 2 - 50, y, W / 2 + 50, y + 6), 3, fill=lt); y += bar
     y = draw_block(ImageDraw.Draw(im), W / 2, y, sl, fs, (255, 255, 255), 52, "ma", shadow=(0, 0, 0, 170))
     if a.footer: draw_block(ImageDraw.Draw(im), W / 2, y + 8, [a.footer], ff, (255, 240, 220), 40, "ma", shadow=(0, 0, 0, 170))
 
