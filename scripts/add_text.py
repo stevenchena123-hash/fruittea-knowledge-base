@@ -77,6 +77,10 @@ if st == "cream-card":
     ft, fs, ff = font("crimsontext/CrimsonText-Bold.ttf", 78), font("dmsans/DMSans[opsz,wght].ttf", 38), font("dmsans/DMSans[opsz,wght].ttf", 28)
     pad = MX - 20; maxw = W - 2 * pad - 96
     tl, sl = wrap(d0, a.title, ft, maxw), wrap(d0, a.sub, fs, maxw)
+    if len(sl) == 2:  # shrink subtitle (down to 32px) to avoid an orphaned last word
+        for sz in range(37, 31, -1):
+            f2 = font("dmsans/DMSans[opsz,wght].ttf", sz)
+            if d0.textlength(a.sub, font=f2) <= maxw: fs, sl = f2, [a.sub]; break
     ch = len(tl) * 98 + 40 + len(sl) * 50 + (44 if a.footer else 0) + 88
     y0 = MY - 20 if (a.pos or "top") == "top" else H - MY + 20 - ch
     box = (pad, y0, W - pad, y0 + ch)
