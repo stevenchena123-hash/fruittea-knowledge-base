@@ -82,12 +82,18 @@ Lifestyle photography style, natural lighting, warm and cheerful mood. Evening a
 
 指令：`python3 scripts/add_text.py IN OUT "Title" "Subtitle" --style ribbon --accent "#7A8C68" --pos top`（圖 1 加 `--title-size 88`；圖 4 加 `--footer "yayagoodthings.com"`）
 
+## 發布後留言（手動貼在留言區並置頂，不屬於貼文文案）
+
+On medication? Grapefruit can interact with some meds, so swap it for orange or lemon instead 🍊
+
+中文：有在吃藥嗎？葡萄柚可能會和部分藥物交互作用，可以改用柳橙或檸檬 🍊
+
 ## 發布前檢查
 
 - [ ] 確認主打品項名稱：Pineapple Orange Infused Water（FF04）— product.md 註明為推測
 - [ ] 第一人稱體驗（年末下午泡薑＋葡萄柚、跨年冷泡加氣泡水）：確認屬實，或依 FTC 規範處理
 - [ ] 圖 1–3 為 AI 生成：發布時開啟平台 AI 內容標示；圖 4 為實拍
-- [ ] 葡萄柚提醒（選用）：葡萄柚可能與部分藥物交互作用；文案未提，若要加可在留言補一句 "On medication? Skip the grapefruit and use orange or lemon instead."
+- [ ] 葡萄柚提醒（已確認要加）：發布後到留言區貼上下方「## 發布後留言」那句，再置頂
 - [x] 無功效宣稱：只寫口感與時刻（soft and sweet, a little bitter edge, warm in the back, quiet 4pm）
 - [x] 薑、葡萄柚、氣泡水為自行添加，以獨立條列呈現，未暗示為產品成分；無肉桂
 - [x] 沖泡：熱泡約 10 oz、5 分鐘以上；冷泡約 17 oz、冰箱 4–6 小時；未寫 just add water
