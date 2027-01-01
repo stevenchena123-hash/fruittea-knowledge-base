@@ -6,3 +6,4 @@ Library/2026-12-17-herbal-wellness.md	2026-12-18_lime-twist-morning
 Library/2026-12-16-herbal-wellness.md	2026-12-23_apple-mint-after-dinner	# 用第 2 則（蘋果＋薄荷）；第 1 則仍未使用
 Library/2026-12-22-herbal-wellness.md	2026-12-25_fruit-first-hibiscus	# 用第 2 則（先果後花＋hibiscus）；第 1、3 則未使用
 Library/2026-12-29-herbal-wellness.md	2026-12-30_last-mug-grapefruit-ginger	# 用第 3 則（柑橘＋薑）與第 1 則情境（無酒精節慶）；第 2 則未用。12-25 檔尚未使用
+Library/2026-12-25-herbal-wellness.md	2027-01-01_sunday-chamomile-mug	# 用第 2 則（洋甘菊＋薄荷、石榴籽）；第 1、3 則未用（第 3 則含肉桂）
